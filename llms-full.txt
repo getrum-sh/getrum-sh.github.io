@@ -1,28 +1,25 @@
 # RUM
 
-RUM is an experimental RPM package manager written in Rust. Start with package metadata refreshes and lookups alongside DNF in a disposable Amazon Linux 2023 container. RUM uses the system RPM database and keeps its own repository metadata cache.
+RUM is an RPM package manager written in Rust for RHEL, Rocky Linux, AlmaLinux, Oracle Linux, and Amazon Linux. It uses the system RPM database alongside DNF and Yum and keeps its own repository metadata cache.
 
-## Trial
-
-```sh
-docker run --rm -it public.ecr.aws/amazonlinux/amazonlinux:2023 bash
-```
-
-Inside the container:
+## Install
 
 ```sh
-curl -fsSLo /tmp/rum-install.sh https://getrum.sh/install.sh
-RUM_VERSION=v0.1.0.11 sh /tmp/rum-install.sh
+curl -fsSL https://getrum.sh/install.sh | sh
+rum --version
 rum makecache
 rum search jq
-rum list installed bash
+rum list installed
 ```
+
+The installer selects a release for x86_64 or ARM64 and the system librpm version. The homepage lists the EL8, EL9, and EL10 release targets and links to public compatibility tests.
 
 ## Further reading
 
-- [Compatibility, commands, and source](https://github.com/getrum-sh/rum)
-- [Benchmarks and reproduction commands](https://github.com/getrum-sh/rum/blob/main/benchmarks/README.md)
-- [Versioned releases and checksums](https://github.com/getrum-sh/rum/releases)
+- [Compatibility and commands](https://getrum.sh/#compatibility)
+- [RUM vs DNF benchmark report](https://getrum.sh/benchmarks/)
+- [Source and test instructions](https://github.com/getrum-sh/rum)
+- [Versioned release binaries and checksums](https://github.com/getrum-sh/rum/releases)
 - [Verification behavior and security reporting](https://github.com/getrum-sh/rum/blob/main/SECURITY.md)
 
-Package installs, upgrades, and removals are experimental. Keep DNF available for system updates, plugins, and repositories that require signed metadata.
+Package installs, upgrades, and removals are experimental. Use DNF for repositories that require signed metadata.

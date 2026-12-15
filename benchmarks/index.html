@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RUM vs DNF Benchmarks | RPM Package Manager Performance</title>
+  <meta name="description" content="Compare RUM and DNF on native ARM64. See measured RPM install times, cold metadata refresh, warm package lookups, and reproducible benchmark commands.">
+  <link rel="canonical" href="https://getrum.sh/benchmarks/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://getrum.sh/benchmarks/">
+  <meta property="og:title" content="RUM vs DNF Benchmarks | RPM Package Manager Performance">
+  <meta property="og:description" content="Compare RUM and DNF on native ARM64 with raw timings, matching RPM manifests, and commands to reproduce the tests.">
+  <meta property="og:image" content="https://getrum.sh/assets/logo.png">
+  <meta property="og:image:alt" content="RUM project logo">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "RUM vs DNF benchmarks",
+    "description": "Native ARM64 measurements for a clean RPM install, a cold metadata refresh, and a warm package lookup.",
+    "mainEntityOfPage": "https://getrum.sh/benchmarks/",
+    "datePublished": "2026-12-15",
+    "author": {
+      "@type": "Organization",
+      "name": "RUM contributors",
+      "url": "https://getrum.sh/"
+    },
+    "image": "https://getrum.sh/assets/logo.png"
+  }
+  </script>
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <header>
+    <nav class="container nav" aria-label="Main">
+      <a href="/" class="brand">
+        <img class="brand-icon" src="/assets/logo.svg" alt="" width="32" height="32">
+        <span>rum</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="/#install">Install</a></li>
+        <li class="nav-optional"><a href="/#compatibility">Compatibility</a></li>
+        <li><a href="https://github.com/getrum-sh/rum" class="github-link">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <article class="container report">
+      <h1>RUM vs DNF benchmarks</h1>
+      <p class="intro">Measured RPM install times, cold metadata refreshes, and warm package lookups on native ARM64. The clean-build comparison includes getting RUM into the image.</p>
+
+      <section>
+        <h2>Native ARM64 results</h2>
+        <p>Measured on December 15, 2026 in a native ARM64 Colima VM on Apple Silicon with four vCPUs and 8 GiB of allocated memory. Both tools used Amazon Linux 2023.12.20261204 and live mirrors. The comparison used RUM v0.1.0.11 and stock DNF 4.14.0.</p>
+        <div class="cli-box">
+          <table class="cli-table measurement-table">
+            <caption>Wall-clock medians of three paired runs</caption>
+            <thead>
+              <tr><th scope="col">Operation</th><th scope="col">RUM</th><th scope="col">DNF</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Clean Docker build installing <code>jq</code></th><td>5.28 s</td><td>20.08 s</td></tr>
+              <tr><th scope="row">Cold <code>makecache</code></th><td>1.611 s</td><td>12.042 s</td></tr>
+              <tr><th scope="row">Warm lookup for <code>jq</code></th><td>0.032 s</td><td>0.917 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Median peak RSS was 112.8 MiB for RUM and 624.2 MiB for DNF during the cold refresh. It was 54.3 MiB for RUM and 140.8 MiB for DNF during the warm lookup.</p>
+      </section>
+
+      <section>
+        <h2>What each benchmark measures</h2>
+        <ul>
+          <li><strong>Clean build.</strong> Both tools installed <code>jq</code> in a no-cache Docker build using the same pinned base image. The RUM time includes downloading and installing RUM. Pulling the base image and verifying installed packages happened outside the timer. All six builds produced the same 108 installed RPMs.</li>
+          <li><strong>Cold refresh.</strong> The harness cleared each tool’s cache before running its default <code>makecache</code> workflow. DNF fetched additional metadata on this image. The benchmark compares the time to complete each tool’s default refresh.</li>
+          <li><strong>Warm lookup.</strong> With freshly populated caches, both tools looked up <code>jq</code> and returned the same name, version, architecture, and repository.</li>
+        </ul>
+        <p>These measurements describe the tested Amazon Linux 2023 workload. RUM also supports other RPM distributions, with CI coverage recorded on the compatibility section. <a href="/#compatibility">Supported platforms and public test evidence</a></p>
+      </section>
+
+      <section>
+        <h2>Reproduce the clean build</h2>
+        <p>Use Bash, Python 3, and a native ARM64 Docker engine to reproduce the headline result. The harness chooses the Docker engine’s architecture by default. It alternates which tool runs first and compares the complete RPM manifests.</p>
+        <pre><code>git clone https://github.com/getrum-sh/rum.git
+cd rum
+BENCH_LOGDIR=/tmp/rum-build-results bash benchmarks/build-compare.sh</code></pre>
+        <p>The <code>BENCH_PACKAGE</code> variable changes the package. Run against your own base image and repositories to estimate savings for your workload.</p>
+        <p><a href="https://github.com/getrum-sh/rum/blob/main/benchmarks/Dockerfile">View the benchmark Dockerfile</a></p>
+      </section>
+
+      <section>
+        <h2>Reproduce cold and warm metadata tests</h2>
+        <p>Run these commands from the cloned repository inside a disposable Amazon Linux 2023 container or VM with Python 3 and DNF. The harness clears both package managers’ caches and compares the lookup results on every iteration.</p>
+        <pre><code>curl -fsSL https://getrum.sh/install.sh | RUM_VERSION=v0.1.0.11 sh
+BENCH_LOGDIR=/tmp/rum-metadata-results RUM=/usr/local/bin/rum \
+  bash tests/integration/bench.sh</code></pre>
+      </section>
+
+      <section>
+        <h2>Raw results and earlier x86_64 run</h2>
+        <p>An earlier x86_64 run used emulation on Apple Silicon and shared its VM with other validation jobs. Those samples are recorded for comparison with the native ARM64 measurements.</p>
+        <ul>
+          <li><a href="https://github.com/getrum-sh/rum/blob/2dd2d14b11cd741ea323a49568a500fedaabada4/benchmarks/results/al2023-arm64-2026-12-15/builds.tsv">Native ARM64 build timings</a></li>
+          <li><a href="https://github.com/getrum-sh/rum/blob/2dd2d14b11cd741ea323a49568a500fedaabada4/benchmarks/results/al2023-arm64-2026-12-15/metadata.tsv">Native ARM64 metadata timings and peak RSS</a></li>
+          <li><a href="https://github.com/getrum-sh/rum/blob/2dd2d14b11cd741ea323a49568a500fedaabada4/benchmarks/results/al2023-arm64-2026-12-15/jq-build-manifest.tsv">Native ARM64 RPM manifest</a></li>
+          <li><a href="https://github.com/getrum-sh/rum/blob/main/benchmarks/README.md#emulated-x86_64">Emulated x86_64 results and logs</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <div class="container footer-content">
+      <span>RUM · Apache 2.0</span>
+      <ul class="footer-links">
+        <li><a href="/#install">Install RUM</a></li>
+        <li><a href="https://github.com/getrum-sh/rum/issues">Report a benchmark result</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

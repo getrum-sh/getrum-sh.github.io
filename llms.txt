@@ -1,8 +1,9 @@
 # RUM
 
-> RUM is an experimental RPM package manager written in Rust. Amazon Linux 2023 is the primary trial environment for package queries and container builds.
+> RUM is an RPM package manager written in Rust for RHEL, Rocky Linux, AlmaLinux, Oracle Linux, and Amazon Linux. It can be used alongside DNF and Yum.
 
-- [Project README](https://github.com/getrum-sh/rum): Pinned trial, install options, compatibility, and source.
-- [Benchmark guide](https://github.com/getrum-sh/rum/blob/main/benchmarks/README.md): Dockerfile, raw results, and reproducibility instructions.
-- [Releases](https://github.com/getrum-sh/rum/releases): Published assets and checksums.
-- [Package verification](https://github.com/getrum-sh/rum/blob/main/SECURITY.md): Current trust behavior and reporting instructions.
+- [Install and compatibility](https://getrum.sh/#install): Install command, system requirements, and release targets.
+- [Benchmark report](https://getrum.sh/benchmarks/): Native ARM64 results, methodology, reproducibility instructions, and raw data.
+- [GitHub repository](https://github.com/getrum-sh/rum): Source code, build instructions, and CI.
+- [Releases](https://github.com/getrum-sh/rum/releases): Published assets and SHA-256 checksums.
+- [Package verification](https://github.com/getrum-sh/rum/blob/main/SECURITY.md): Current verification behavior and reporting instructions.
